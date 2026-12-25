@@ -12,7 +12,9 @@ Refresh ~/.codex/<PROFILE>.models.json from a Codex provider model endpoint.
 
 Options:
   --url URL       Override the model endpoint discovered from config.
-  --token TOKEN   Override the bearer token discovered from config.
+  --token TOKEN   Override the bearer token discovered from config. The value is
+                  visible to other users in the process list and shell history;
+                  prefer the provider's env_key variable.
   --output FILE   Write to FILE instead of ~/.codex/<PROFILE>.models.json.
   -h, --help      Show this help.
 EOF
@@ -166,10 +168,24 @@ else
   exit 1
 fi
 
-curl --fail --silent --show-error --max-time 20 \
-  "$MODEL_ENDPOINT" \
-  -H "Authorization: Bearer ${AUTH_TOKEN}" \
-  -o "$raw_models"
+# The header goes to curl on stdin (-K -) so the token never appears in curl's
+# argv. Backslash and quote are escaped for curl's config-file syntax.
+# A newline in the value would add a line to curl's config, so drop CR and LF.
+AUTH_TOKEN=${AUTH_TOKEN//[$'\r\n']/}
+bs='\'
+qt='"'
+AUTH_CONFIG="${AUTH_TOKEN//"$bs"/"$bs$bs"}"
+AUTH_CONFIG="${AUTH_CONFIG//"$qt"/"$bs$qt"}"
+curl_status=0
+printf 'header = "Authorization: Bearer %s"\n' "$AUTH_CONFIG" |
+  curl --fail --silent --show-error --max-time 20 -K - \
+    "$MODEL_ENDPOINT" \
+    -o "$raw_models" || curl_status=$?
+if [[ "$curl_status" -ne 0 ]]
+then
+  echo "Model fetch failed for provider ${PROVIDER:-unknown} at $MODEL_ENDPOINT (curl exit $curl_status)" >&2
+  exit "$curl_status"
+fi
 
 if jq -e 'has("models")' "$raw_models" >/dev/null
 then
