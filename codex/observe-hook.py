@@ -54,7 +54,14 @@ def parse_resource_attributes(raw):
     return attributes
 
 
-payload = json.load(sys.stdin)
+try:
+    payload = json.load(sys.stdin)
+    if not isinstance(payload, dict):
+        raise ValueError(f"payload is {type(payload).__name__}, not an object")
+except ValueError as exc:
+    # Telemetry must never break the session: log and leave quietly.
+    logger.error("unreadable hook payload: %s", exc)
+    sys.exit(0)
 received_at = time.time()
 event = payload.get("hook_event_name", "")
 

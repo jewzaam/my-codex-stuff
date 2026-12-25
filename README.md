@@ -46,13 +46,13 @@ export WORK_API_KEY='your-provider-token'
 ./scripts/codex-refresh-models.sh work
 ```
 
-This replaces `$CODEX_HOME/work.models.json`. Override the endpoint, token, or
-output path when needed:
+This replaces `$CODEX_HOME/work.models.json`. Override the endpoint or
+output path when needed (`--token` also exists, but a token on the command line
+is visible in the process list and shell history; use the `env_key` variable):
 
 ```bash
 ./scripts/codex-refresh-models.sh work \
   --url https://provider.example/v1/models \
-  --token "$WORK_API_KEY" \
   --output /tmp/work.models.json
 ./scripts/codex-refresh-models.sh --help
 ```
